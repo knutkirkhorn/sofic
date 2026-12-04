@@ -138,13 +138,7 @@ async function getDefaultConfigFilePath(configType: string): Promise<string> {
 	}
 
 	const packageRoot = path.join(__dirname, '..', '..', '..');
-	return path.join(
-		packageRoot,
-		'commands',
-		'add',
-		'snippets',
-		configFileName,
-	);
+	return path.join(packageRoot, 'commands', 'add', 'snippets', configFileName);
 }
 
 function getUserConfigFilePath(
