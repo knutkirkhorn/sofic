@@ -33,7 +33,7 @@ test.if(process.env.SOFIC_TEST_AOT === '1')(
 				for (const [tool, snippet, output] of [
 					['editorconfig', '.editorconfig', '.editorconfig'],
 					['gitattributes', '.gitattributes', '.gitattributes'],
-					['prettier', 'prettier.config.mjs', 'prettier.config.ts'],
+					['prettier', 'prettier.config.ts', 'prettier.config.ts'],
 				] as const) {
 					const added = await run(executable, ['add', tool, '--default']);
 					expect(added.exitCode).toBe(0);
