@@ -63,7 +63,7 @@ When you run `sofic init bun` in a subdirectory of a Git repository, Sofic sets 
 
 `sofic init bun` records the installed Bun version in `packageManager` unless one is already set. The default ESLint config applies the recommended TypeScript rules to `.ts`, `.tsx`, `.mts` and `.cts` files.
 
-`sofic init bun -d` and `sofic add prettier -d` in a Bun project generate `prettier.config.ts` and set `format:check` to `bun fmt --check`. Bun handles import sorting without installing Prettier or its plugin. Other package managers use `prettier.config.mjs` and the Prettier CLI.
+`sofic init bun -d` and `sofic add prettier -d` in a Bun project generate `prettier.config.ts` and set `format:check` to `bun fmt --check`. Bun handles import sorting without installing Prettier or its plugin. Other package managers use the Prettier CLI with `prettier.config.ts`. For explicit CommonJS projects or Node.js runtimes without native TypeScript support, Sofic writes `prettier.config.mjs` instead.
 
 ## GitHub Actions
 
