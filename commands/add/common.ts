@@ -7,17 +7,11 @@ import {v4 as uuidv4} from 'uuid';
 import {z} from 'zod/v4';
 import {fileExists, getPackageRoot} from '../../utility.js';
 
+const configSchema = z.object({relative_path: z.string()});
+const toolConfigsSchema = z.record(z.string(), configSchema);
 const userConfigSchema = z.object({
 	version: z.string(),
-	configs: z.record(
-		z.string(),
-		z.record(
-			z.string(),
-			z.object({
-				relative_path: z.string(),
-			}),
-		),
-	),
+	configs: z.record(z.string(), toolConfigsSchema),
 });
 
 type UserConfigs = z.infer<typeof userConfigSchema>;
@@ -131,7 +125,10 @@ export type ConfigOption = {
 	isDefault?: boolean;
 };
 
-async function getDefaultConfig(configType: string): Promise<ConfigOption> {
+async function getDefaultConfig(
+	configType: string,
+	preset?: 'next',
+): Promise<ConfigOption> {
 	const packageRoot = await getPackageRoot();
 	const configFileName = defaultConfigFileNames[configType]!;
 	return {
@@ -140,7 +137,7 @@ async function getDefaultConfig(configType: string): Promise<ConfigOption> {
 			'commands',
 			'add',
 			'snippets',
-			configFileName,
+			preset ? path.join(preset, `${configType}.mjs`) : configFileName,
 		),
 		configFileName,
 		isDefault: true,
@@ -186,6 +183,14 @@ export async function askForConfigOption(
 
 	if (options.configName) {
 		const userConfigs = await getUserConfigs();
+		if (
+			options.configName === 'next' &&
+			(configType === 'eslint' || configType === 'prettier') &&
+			!userConfigs.configs[configType]?.next
+		) {
+			return getDefaultConfig(configType, 'next');
+		}
+
 		const configFilePath = getUserConfigFilePath(
 			userConfigs,
 			configType,
@@ -236,7 +241,7 @@ export async function askForConfigOption(
 		],
 	});
 
-	let configFilePath = '';
+	let configFilePath: string;
 
 	switch (configAnswer) {
 		case 'new': {
@@ -259,8 +264,7 @@ export async function askForConfigOption(
 			const configPath = await input({
 				message: 'Config path',
 				validate: value => {
-					if (!value) return 'Config path is required';
-					return true;
+					return value ? true : 'Config path is required';
 				},
 			});
 

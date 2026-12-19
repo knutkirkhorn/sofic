@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import {expect, test} from 'bun:test';
+import {ESLint} from 'eslint';
 import {checkEslintConfig} from '../checkers/javascript.js';
 import {addLintScript, readImportsFromConfig} from '../commands/add/eslint.js';
 import {withMockedFilesystem} from './helpers.js';
@@ -54,6 +55,18 @@ test('has installed eslint and plugins, does not throw errors', async () => {
 			const eslintConfigErrors = await checkEslintConfig('.');
 			expect(eslintConfigErrors).toEqual([]);
 		},
+	);
+});
+
+test('default ESLint config parses and lints TypeScript', async () => {
+	const eslint = new ESLint({
+		overrideConfigFile: 'commands/add/snippets/eslint.config.mjs',
+	});
+	const [result] = await eslint.lintText('const unused: number = 1;', {
+		filePath: 'index.ts',
+	});
+	expect(result?.messages.map(message => message.ruleId)).toContain(
+		'@typescript-eslint/no-unused-vars',
 	);
 });
 

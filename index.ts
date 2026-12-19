@@ -25,7 +25,7 @@ interface DirectoryInfo {
 	directoryPath: string;
 }
 
-async function isDirectory(directoryPath: string): Promise<DirectoryInfo> {
+async function getDirectoryInfo(directoryPath: string): Promise<DirectoryInfo> {
 	try {
 		const stats = await fs.stat(directoryPath);
 		return {
@@ -40,21 +40,23 @@ async function isDirectory(directoryPath: string): Promise<DirectoryInfo> {
 	}
 }
 
-async function getSubDirectories(directoryPath: string): Promise<string[]> {
+async function getSubdirectories(directoryPath: string): Promise<string[]> {
 	const subPaths = await fs.readdir(directoryPath);
-	const subDirectories = await Promise.all(
-		subPaths.map(subPath => isDirectory(path.join(directoryPath, subPath))),
+	const subdirectories = await Promise.all(
+		subPaths.map(subPath =>
+			getDirectoryInfo(path.join(directoryPath, subPath)),
+		),
 	);
-	return subDirectories
-		.filter(subDirectory => subDirectory.isDirectory)
-		.map(subDirectory => subDirectory.directoryPath);
+	return subdirectories
+		.filter(subdirectory => subdirectory.isDirectory)
+		.map(subdirectory => subdirectory.directoryPath);
 }
 
 const defaultFilesToCheck = ['.editorconfig'];
 
-async function isGitRepo(directoryPath: string): Promise<boolean> {
+async function isGitRepository(directoryPath: string): Promise<boolean> {
 	// eslint-disable-next-line unicorn/no-await-expression-member
-	return (await isDirectory(path.join(directoryPath, '.git'))).isDirectory;
+	return (await getDirectoryInfo(path.join(directoryPath, '.git'))).isDirectory;
 }
 
 export function parseGitHostname(remoteUrl: string): string | undefined {
@@ -87,7 +89,7 @@ async function checkGithubActions(directoryPath: string): Promise<string[]> {
 		'workflows',
 	);
 
-	const {isDirectory: githubActionsDirectoryExists} = await isDirectory(
+	const {isDirectory: githubActionsDirectoryExists} = await getDirectoryInfo(
 		githubActionsDirectory,
 	);
 	if (!githubActionsDirectoryExists) {
@@ -184,8 +186,9 @@ async function checkDirectoryFiles(
 		);
 	}
 
-	const isDirectoryGitRepo = await isGitRepo(directoryPath);
-	if (isDirectoryGitRepo) filesToCheck.push('.gitignore', '.gitattributes');
+	const isDirectoryGitRepository = await isGitRepository(directoryPath);
+	if (isDirectoryGitRepository)
+		filesToCheck.push('.gitignore', '.gitattributes');
 
 	const errors: string[] = [];
 	const fixableTools: FixableTool[] = [];
@@ -194,28 +197,19 @@ async function checkDirectoryFiles(
 		const filePath = path.join(directoryPath, fileToCheck);
 		const currentFileExists = await fileExists(filePath);
 
-		if (!currentFileExists) {
-			errors.push(fileToCheck);
-			const tool = fixableFiles[fileToCheck];
-			if (tool) fixableTools.push(tool);
-		}
+		if (currentFileExists) continue;
+
+		errors.push(fileToCheck);
+		const tool = fixableFiles[fileToCheck];
+		if (tool) fixableTools.push(tool);
 	}
 
 	for (const regexFileToCheck of regexFilesToCheck) {
 		const files = await fs.readdir(directoryPath);
-		let foundFile = false;
+		if (files.some(file => regexFileToCheck.regex.test(file))) continue;
 
-		for (const file of files) {
-			if (regexFileToCheck.regex.test(file)) {
-				foundFile = true;
-				break;
-			}
-		}
-
-		if (!foundFile) {
-			errors.push(regexFileToCheck.error);
-			fixableTools.push(regexFileToCheck.tool);
-		}
+		errors.push(regexFileToCheck.error);
+		fixableTools.push(regexFileToCheck.tool);
 	}
 
 	if (isJavascriptDirectory) {
@@ -223,7 +217,7 @@ async function checkDirectoryFiles(
 		errors.push(...javascriptErrors);
 	}
 
-	if (isDirectoryGitRepo) {
+	if (isDirectoryGitRepository) {
 		const gitHostname = await getGitHostname(directoryPath);
 
 		if (gitHostname === 'github.com') {
@@ -272,31 +266,34 @@ export async function readIgnoredDirectories(
 	return new Set(ignoredDirectories);
 }
 
-export async function checkRepoFiles(
+async function checkRepositoryFiles(
 	directoryPath: string = process.cwd(),
-	options: CheckOptions = {},
+	options?: CheckOptions,
 ): Promise<number> {
 	const parsedDirectoryPath = path.resolve(directoryPath);
-	const {isDirectory: isPathDirectory} = await isDirectory(parsedDirectoryPath);
+	const {isDirectory: isPathDirectory} =
+		await getDirectoryInfo(parsedDirectoryPath);
 
 	if (!isPathDirectory) throw new Error('Input path is not a directory');
 
-	const isDirectoryGitRepo = await isGitRepo(directoryPath);
+	const isDirectoryGitRepository = await isGitRepository(directoryPath);
 	const isJavascriptDirectory = await hasPackageJson(directoryPath);
 
-	if (isDirectoryGitRepo || isJavascriptDirectory) {
-		return checkDirectoryFiles(directoryPath, options);
+	if (isDirectoryGitRepository || isJavascriptDirectory) {
+		return checkDirectoryFiles(directoryPath, options ?? {});
 	}
 
-	const subDirectories = await getSubDirectories(parsedDirectoryPath);
+	const subdirectories = await getSubdirectories(parsedDirectoryPath);
 	const ignoredDirectories = await readIgnoredDirectories(parsedDirectoryPath);
 	let errorCount = 0;
 
-	for (const subDirectory of subDirectories) {
-		if (ignoredDirectories.has(path.basename(subDirectory))) continue;
+	for (const subdirectory of subdirectories) {
+		if (ignoredDirectories.has(path.basename(subdirectory))) continue;
 
-		errorCount += await checkDirectoryFiles(subDirectory, options);
+		errorCount += await checkDirectoryFiles(subdirectory, options ?? {});
 	}
 
 	return errorCount;
 }
+
+export {checkRepositoryFiles as checkRepoFiles};

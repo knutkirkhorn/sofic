@@ -6,6 +6,7 @@ import type {ConfigOptionOptions} from './add/common.js';
 import {addEditorConfig} from './add/editorconfig.js';
 import {addEslint} from './add/eslint.js';
 import {addGitattributes} from './add/gitattributes.js';
+import {addGithubActions} from './add/github-actions.js';
 import {addPrettier} from './add/prettier.js';
 
 export async function ensureUserConfigDirectoriesExists(): Promise<void> {
@@ -65,12 +66,18 @@ export async function add(
 	tool: string | undefined,
 	flags: {list?: boolean; default?: boolean; configName?: string},
 ): Promise<void> {
-	if (flags.list || !tool) {
+	if (!tool || flags.list) {
 		console.log('Available tools:');
 		console.log('  - eslint');
 		console.log('  - prettier');
 		console.log('  - editorconfig');
 		console.log('  - gitattributes');
+		console.log('  - github-actions');
+		return;
+	}
+
+	if (tool === 'github-actions') {
+		await addGithubActions();
 		return;
 	}
 
@@ -110,13 +117,19 @@ export async function init(
 	tool: string | undefined,
 	flags: {list?: boolean; default?: boolean},
 ) {
-	if (flags.list || !tool) {
+	if (!tool || flags.list) {
 		console.log('Available tools:');
 		console.log('  - bun');
+		console.log('  - next');
 		return;
 	}
 
 	switch (tool) {
+		case 'next': {
+			const {initNextProject} = await import('./init/next.js');
+			await initNextProject();
+			break;
+		}
 		case 'bun': {
 			const {initBunProject} = await import('./init/bun.js');
 			await initBunProject({useDefaults: flags.default});

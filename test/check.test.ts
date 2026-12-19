@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {expect, spyOn, test} from 'bun:test';
 import {
-	checkRepoFiles,
+	checkRepoFiles as checkRepositoryFiles,
 	parseGitHostname,
 	readIgnoredDirectories,
 } from '../index.js';
@@ -11,7 +11,7 @@ import {withMockedFilesystem} from './helpers.js';
 
 test('check does not add missing files without fix', async () => {
 	await withMockedFilesystem({'project/readme.md': ''}, async () => {
-		await checkRepoFiles('.');
+		await checkRepositoryFiles('.');
 
 		expect(await fileExists(path.join('project', '.editorconfig'))).toBe(false);
 	});
@@ -20,7 +20,7 @@ test('check does not add missing files without fix', async () => {
 test('check with fix adds missing files using the default config', async () => {
 	await withMockedFilesystem({'project/readme.md': ''}, async () => {
 		const originalCwd = process.cwd();
-		await checkRepoFiles('.', {fix: true, useDefault: true});
+		await checkRepositoryFiles('.', {fix: true, useDefault: true});
 
 		const editorConfig = await fs.readFile(
 			path.join('project', '.editorconfig'),
@@ -54,10 +54,10 @@ test('parses the hostname of git remotes', () => {
 	expect(parseGitHostname('/srv/git/repo.git')).toBeUndefined();
 });
 
-async function captureCheckOutput(directoryPath: string): Promise<string> {
+async function captureCheckOutput(): Promise<string> {
 	const logSpy = spyOn(console, 'log').mockImplementation(() => {});
 	try {
-		await checkRepoFiles(directoryPath);
+		await checkRepositoryFiles('.');
 		return logSpy.mock.calls.flat().join('\n');
 	} finally {
 		logSpy.mockRestore();
@@ -71,7 +71,7 @@ test('check handles git repos with an SSH remote', async () => {
 				'[remote "origin"]\n\turl = git@github.com:user/repo.git\n',
 		},
 		async () => {
-			const output = await captureCheckOutput('.');
+			const output = await captureCheckOutput();
 			expect(output).toContain('GitHub Actions: missing workflow file');
 		},
 	);
@@ -84,7 +84,7 @@ test('check handles git repos without a remote', async () => {
 			'project/readme.md': '',
 		},
 		async () => {
-			const output = await captureCheckOutput('.');
+			const output = await captureCheckOutput();
 			expect(output).not.toContain('GitHub Actions');
 			expect(output).toContain(path.resolve('project'));
 		},
@@ -125,7 +125,7 @@ test('check skips directories listed in .soficignore', async () => {
 			'project/readme.md': '',
 		},
 		async () => {
-			await checkRepoFiles('.', {fix: true, useDefault: true});
+			await checkRepositoryFiles('.', {fix: true, useDefault: true});
 
 			expect(await fileExists(path.join('project', '.editorconfig'))).toBe(
 				true,
