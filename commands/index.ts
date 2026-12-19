@@ -6,6 +6,7 @@ import type {ConfigOptionOptions} from './add/common.js';
 import {addEditorConfig} from './add/editorconfig.js';
 import {addEslint} from './add/eslint.js';
 import {addGitattributes} from './add/gitattributes.js';
+import {addGithubActions} from './add/github-actions.js';
 import {addPrettier} from './add/prettier.js';
 
 export async function ensureUserConfigDirectoriesExists(): Promise<void> {
@@ -71,6 +72,12 @@ export async function add(
 		console.log('  - prettier');
 		console.log('  - editorconfig');
 		console.log('  - gitattributes');
+		console.log('  - github-actions');
+		return;
+	}
+
+	if (tool === 'github-actions') {
+		await addGithubActions();
 		return;
 	}
 

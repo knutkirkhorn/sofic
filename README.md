@@ -36,6 +36,7 @@ $ sofic --help
     $ sofic add eslint
     $ sofic add eslint next
     $ sofic add eslint --default
+    $ sofic add github-actions
     $ sofic add --list
     $ sofic init bun
     $ sofic init bun --default
@@ -46,6 +47,12 @@ $ sofic --help
 ```
 
 `sofic init bun -d` and `sofic add prettier -d` in a Bun project generate `prettier.config.ts` and set `format:check` to `bun fmt --check`. Bun handles import sorting without installing Prettier or its plugin. Other package managers use `prettier.config.mjs` and the Prettier CLI.
+
+## GitHub Actions
+
+Run `sofic add github-actions` in a Bun project to create `.github/workflows/main.yml`. This standalone command leaves existing workflows in place and fails if the file already exists.
+
+The workflow runs `bun ci` and `bun fmt --check`. It includes linting when a lint script exists, type checking when there is a `tsconfig.json`, and Next.js route type generation before type checking in Next.js projects. It runs the project's test script or falls back to `bun test` when it finds test files.
 
 ## Ignoring directories
 

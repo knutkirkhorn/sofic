@@ -21,6 +21,7 @@ const cli = meow(
 	  $ sofic add eslint
 	  $ sofic add eslint next
 	  $ sofic add eslint --default
+	  $ sofic add github-actions
 	  $ sofic add --list
 	  $ sofic init bun
 	  $ sofic init bun --default
