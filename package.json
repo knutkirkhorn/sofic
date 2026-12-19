@@ -4,6 +4,7 @@
 	"description": "Check the source files in directories",
 	"scripts": {
 		"build": "tsc",
+		"build:aot": "bun build cli.ts --compile --aot --format=esm --asset=package.json --asset=commands/add/snippets --aot-allow-code-from-disk --outfile=bin/sofic",
 		"test": "bun test",
 		"lint": "eslint .",
 		"format:check": "prettier . --check"

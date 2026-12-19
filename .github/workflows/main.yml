@@ -14,6 +14,54 @@ jobs:
       - run: bun run format:check
       - run: bun run test
 
+  standalone:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: sofic-linux-x64
+          - os: macos-latest
+            asset: sofic-darwin-arm64
+          - os: windows-latest
+            asset: sofic-windows-x64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install
+      - run: bun run build:aot
+      - run: bun test test/standalone.test.ts
+        env:
+          SOFIC_TEST_AOT: '1'
+      - shell: bash
+        run: mv bin/sofic* "${{ matrix.asset }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+
+  release:
+    needs: [standalone, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sofic-*
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null; then
+            gh release upload "$GITHUB_REF_NAME" sofic-* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" sofic-* --verify-tag --generate-notes
+          fi
+
   publish-beta:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
