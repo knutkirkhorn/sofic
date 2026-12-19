@@ -7,10 +7,7 @@ import {
 	addLintScript,
 	readImportsFromConfig as readEslintImports,
 } from '../add/eslint.js';
-import {
-	addFormatCheckScript,
-	readImportsFromConfig as readPrettierImports,
-} from '../add/prettier.js';
+import {applyPrettierConfig} from '../add/prettier.js';
 import {
 	ensureUserConfigDirectoriesExists,
 	ensureUserConfigFileExists,
@@ -32,7 +29,7 @@ async function installDevelopmentPackages(packages: string[]): Promise<void> {
 }
 
 export async function initBunProject(options: {useDefaults?: boolean} = {}) {
-	// Run bun init
+	const existingFiles = new Set(await fs.readdir('.'));
 	await execa('bun', ['init', '-y']);
 
 	// Ensure the user config directories and file exist
@@ -81,37 +78,7 @@ export async function initBunProject(options: {useDefaults?: boolean} = {}) {
 		});
 	}
 
-	if (prettierConfig.configFilePath && prettierConfig.configFileName) {
-		await Promise.all([
-			task('Installing Prettier packages', async ({setTitle}) => {
-				const packagesToInstall = await readPrettierImports(
-					prettierConfig.configFilePath!,
-				);
-				await installDevelopmentPackages(['prettier', ...packagesToInstall]);
-				setTitle('Installed Prettier packages');
-			}),
-			task('Adding Prettier config', async ({setTitle, setOutput}) => {
-				const prettierConfigContent = await fs.readFile(
-					prettierConfig.configFilePath!,
-					'utf8',
-				);
-				await fs.writeFile(
-					prettierConfig.configFileName!,
-					prettierConfigContent,
-				);
-				setTitle('Added Prettier config');
-				setOutput(prettierConfig.configFileName!);
-			}),
-		]);
-		await task('Adding format:check to scripts', async ({setTitle}) => {
-			const added = await addFormatCheckScript();
-			setTitle(
-				added
-					? 'Added format:check to scripts'
-					: '`format:check` already exists in `scripts` or no package.json was found',
-			);
-		});
-	}
+	await applyPrettierConfig(prettierConfig, 'bun');
 
 	if (editorConfigResult.configFilePath && editorConfigResult.configFileName) {
 		await task('Adding EditorConfig', async ({setTitle, setOutput}) => {
@@ -138,6 +105,17 @@ export async function initBunProject(options: {useDefaults?: boolean} = {}) {
 			setTitle('Added .gitattributes');
 			setOutput(gitattributesConfig.configFileName!);
 		});
+	}
+
+	if (prettierConfig.isDefault) {
+		// Only format starter files created by bun init, never existing user files
+		const projectFiles = await fs.readdir('.');
+		const starterFiles = ['index.ts', 'tsconfig.json'].filter(
+			file => !existingFiles.has(file) && projectFiles.includes(file),
+		);
+		if (starterFiles.length > 0) {
+			await execa('bun', ['fmt', '--no-script', ...starterFiles]);
+		}
 	}
 
 	await task('Staging files for initial git commit', async ({setTitle}) => {

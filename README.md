@@ -45,6 +45,8 @@ $ sofic --help
     $ sofic check C:\Users\knut\dev --fix --default
 ```
 
+`sofic init bun -d` and `sofic add prettier -d` in a Bun project generate `prettier.config.ts` and set `format:check` to `bun fmt --check`. Bun handles import sorting without installing Prettier or its plugin. Other package managers use `prettier.config.mjs` and the Prettier CLI.
+
 ## Ignoring directories
 
 When checking a directory that contains multiple projects, add a `.soficignore` file to it to skip some of its subdirectories. Each line is the name of a subdirectory to ignore.

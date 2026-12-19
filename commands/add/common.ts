@@ -1,12 +1,11 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {input, select, Separator} from '@inquirer/prompts';
 import logSymbols from 'log-symbols';
 import {v4 as uuidv4} from 'uuid';
 import {z} from 'zod/v4';
-import {fileExists} from '../../utility.js';
+import {fileExists, getPackageRoot} from '../../utility.js';
 
 const userConfigSchema = z.object({
 	version: z.string(),
@@ -126,19 +125,26 @@ export type ConfigOptionOptions = {
 	configName?: string;
 };
 
-async function getDefaultConfigFilePath(configType: string): Promise<string> {
-	const __filename = fileURLToPath(import.meta.url);
-	const __dirname = path.dirname(__filename);
-	// When running from source, snippets are next to this file.
-	// When running from dist/, snippets are at the package root under commands/add/snippets.
-	const configFileName = defaultConfigFileNames[configType]!;
-	const localPath = path.join(__dirname, 'snippets', configFileName);
-	if (await fileExists(localPath)) {
-		return localPath;
-	}
+export type ConfigOption = {
+	configFilePath: string | undefined;
+	configFileName: string | undefined;
+	isDefault?: boolean;
+};
 
-	const packageRoot = path.join(__dirname, '..', '..', '..');
-	return path.join(packageRoot, 'commands', 'add', 'snippets', configFileName);
+async function getDefaultConfig(configType: string): Promise<ConfigOption> {
+	const packageRoot = await getPackageRoot();
+	const configFileName = defaultConfigFileNames[configType]!;
+	return {
+		configFilePath: path.join(
+			packageRoot,
+			'commands',
+			'add',
+			'snippets',
+			configFileName,
+		),
+		configFileName,
+		isDefault: true,
+	};
 }
 
 function getUserConfigFilePath(
@@ -169,17 +175,13 @@ function getUserConfigFilePath(
 export async function askForConfigOption(
 	configType: string,
 	options: ConfigOptionOptions = {},
-): Promise<{
-	configFilePath: string | undefined;
-	configFileName: string | undefined;
-}> {
+): Promise<ConfigOption> {
 	if (options.useDefault && options.configName) {
 		throw new Error('Cannot use both --default and a config name');
 	}
 
 	if (options.useDefault || options.configName === 'default') {
-		const configFilePath = await getDefaultConfigFilePath(configType);
-		return {configFilePath, configFileName: path.basename(configFilePath)};
+		return getDefaultConfig(configType);
 	}
 
 	if (options.configName) {
@@ -321,8 +323,7 @@ export async function askForConfigOption(
 			break;
 		}
 		case 'default': {
-			configFilePath = await getDefaultConfigFilePath(configType);
-			break;
+			return getDefaultConfig(configType);
 		}
 		case 'rename': {
 			await askToRenameConfig(userConfigs, configType);

@@ -1,8 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
-import {fileExists} from '../utility.js';
+import {fileExists, getPackageRoot} from '../utility.js';
 import type {ConfigOptionOptions} from './add/common.js';
 import {addEditorConfig} from './add/editorconfig.js';
 import {addEslint} from './add/eslint.js';
@@ -44,10 +43,9 @@ export async function ensureUserConfigFileExists(): Promise<void> {
 
 	// Use version from the current package.json
 	// The version will be for future potential breaking changes
-	const __filename = fileURLToPath(import.meta.url);
-	const __dirname = path.dirname(__filename);
+	const packageRoot = await getPackageRoot();
 	const soficPackageJson = JSON.parse(
-		await fs.readFile(path.join(__dirname, '../package.json'), 'utf8'),
+		await fs.readFile(path.join(packageRoot, 'package.json'), 'utf8'),
 	) as {version: string};
 
 	const config = {
