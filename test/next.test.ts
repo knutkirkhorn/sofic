@@ -7,11 +7,11 @@ import {withMockedFilesystem} from './helpers.js';
 const cli = path.join(import.meta.dir, '..', 'dist', 'cli.js');
 
 test('init next runs the template command in the current directory', async () => {
-	const windows = process.platform === 'win32';
-	const stub = windows ? 'bunx.cmd' : 'bunx';
+	const isWindows = process.platform === 'win32';
+	const stub = isWindows ? 'bunx.cmd' : 'bunx';
 	await withMockedFilesystem(
 		{
-			[stub]: windows
+			[stub]: isWindows
 				? '@echo %~1 %~2 %~3 %~4 > args.txt\r\n'
 				: '#!/bin/sh\necho "$@" > args.txt\n',
 		},
