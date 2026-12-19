@@ -109,7 +109,7 @@ export async function askToDeleteConfig(
 
 const defaultConfigFileNames: Record<string, string> = {
 	eslint: 'eslint.config.mjs',
-	prettier: 'prettier.config.mjs',
+	prettier: 'prettier.config.ts',
 	editorconfig: '.editorconfig',
 	gitattributes: '.gitattributes',
 };
@@ -123,6 +123,7 @@ export type ConfigOption = {
 	configFilePath: string | undefined;
 	configFileName: string | undefined;
 	isDefault?: boolean;
+	preset?: 'next';
 };
 
 async function getDefaultConfig(
@@ -141,6 +142,7 @@ async function getDefaultConfig(
 		),
 		configFileName,
 		isDefault: true,
+		preset,
 	};
 }
 
