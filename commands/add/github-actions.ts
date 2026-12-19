@@ -13,7 +13,8 @@ const ignoredDirectories = new Set([
 ]);
 
 async function hasTests(directory: string): Promise<boolean> {
-	for (const entry of await fs.readdir(directory, {withFileTypes: true})) {
+	const entries = await fs.readdir(directory, {withFileTypes: true});
+	for (const entry of entries) {
 		if (entry.isFile() && /[._](test|spec)\.[cm]?[jt]sx?$/.test(entry.name))
 			return true;
 		if (
