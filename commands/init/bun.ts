@@ -147,8 +147,27 @@ export async function initBunProject(options: {useDefaults?: boolean} = {}) {
 		}
 	}
 
+	await createInitialCommit();
+}
+
+export async function createInitialCommit(): Promise<void> {
+	const {failed, stdout: prefix} = await execa(
+		'git',
+		['rev-parse', '--show-prefix'],
+		{
+			reject: false,
+		},
+	);
+	if (failed) {
+		await execa('git', ['init']);
+	} else if (prefix) {
+		console.log(
+			'Skipping initial commit because this directory is inside a parent Git repository.',
+		);
+		return;
+	}
+
 	await task('Staging files for initial git commit', async ({setTitle}) => {
-		await ensureGitRepository();
 		await execa('git', ['add', '.']);
 		setTitle('Staged files for initial git commit');
 	});
@@ -158,13 +177,4 @@ export async function initBunProject(options: {useDefaults?: boolean} = {}) {
 		stdio: 'inherit',
 	});
 	console.log('✔ Created initial git commit');
-}
-
-async function ensureGitRepository(): Promise<void> {
-	const {failed} = await execa('git', ['rev-parse', '--is-inside-work-tree'], {
-		reject: false,
-	});
-	if (failed) {
-		await execa('git', ['init']);
-	}
 }
