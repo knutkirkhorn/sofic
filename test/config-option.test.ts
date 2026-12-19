@@ -34,19 +34,19 @@ test('askForConfigOption uses default when configName is default', async () => {
 	expect(configFilePath).toContain(path.join('snippets', '.editorconfig'));
 });
 
-test('askForConfigOption uses named user config', async () => {
+test('a saved ESLint config named next takes precedence over the preset', async () => {
 	const homeDirectory = await mockHomeDirectory();
 	const configDirectory = path.join(
 		homeDirectory,
 		'.sofic',
 		'configs',
-		'editorconfig',
+		'eslint',
 		'abc',
 	);
 	await fs.mkdir(configDirectory, {recursive: true});
 	await fs.writeFile(
-		path.join(configDirectory, '.editorconfig'),
-		'root = true\n',
+		path.join(configDirectory, 'eslint.config.mjs'),
+		'export default [];\n',
 	);
 	await fs.mkdir(path.join(homeDirectory, '.sofic', 'configs'), {
 		recursive: true,
@@ -56,26 +56,26 @@ test('askForConfigOption uses named user config', async () => {
 		JSON.stringify({
 			version: '4.2.1',
 			configs: {
-				editorconfig: {
-					next: {relative_path: 'abc/.editorconfig'},
+				eslint: {
+					next: {relative_path: 'abc/eslint.config.mjs'},
 				},
-				eslint: {},
 				gitattributes: {},
 				prettier: {},
 			},
 		}),
 	);
 
-	const {configFilePath, configFileName} = await askForConfigOption(
-		'editorconfig',
-		{configName: 'next'},
-	);
+	const {configFilePath, configFileName} = await askForConfigOption('eslint', {
+		configName: 'next',
+	});
 
-	expect(configFileName).toBe('.editorconfig');
-	expect(await fs.readFile(configFilePath!, 'utf8')).toBe('root = true\n');
+	expect(configFileName).toBe('eslint.config.mjs');
+	expect(await fs.readFile(configFilePath!, 'utf8')).toBe(
+		'export default [];\n',
+	);
 });
 
-test('askForConfigOption throws when named config is missing', async () => {
+test('askForConfigOption uses built-in Next.js presets for ESLint and Prettier', async () => {
 	const homeDirectory = await mockHomeDirectory();
 	await fs.mkdir(path.join(homeDirectory, '.sofic', 'configs'), {
 		recursive: true,
@@ -93,9 +93,21 @@ test('askForConfigOption throws when named config is missing', async () => {
 		}),
 	);
 
+	for (const tool of ['eslint', 'prettier']) {
+		const config = await askForConfigOption(tool, {configName: 'next'});
+		expect(config.configFileName).toBe(`${tool}.config.mjs`);
+		expect(config.configFilePath).toContain(path.join('snippets', 'next'));
+		const content = await fs.readFile(config.configFilePath!, 'utf8');
+		expect(content).toContain(
+			tool === 'eslint'
+				? 'eslint-config-next/core-web-vitals'
+				: 'prettier-plugin-tailwindcss',
+		);
+	}
+
 	await expect(
-		askForConfigOption('eslint', {configName: 'next'}),
-	).rejects.toThrow("Config 'next' not found for eslint");
+		askForConfigOption('editorconfig', {configName: 'next'}),
+	).rejects.toThrow("Config 'next' not found for editorconfig");
 });
 
 test('askForConfigOption throws when both --default and config name are set', async () => {

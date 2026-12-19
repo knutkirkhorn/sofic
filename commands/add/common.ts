@@ -125,7 +125,10 @@ export type ConfigOption = {
 	isDefault?: boolean;
 };
 
-async function getDefaultConfig(configType: string): Promise<ConfigOption> {
+async function getDefaultConfig(
+	configType: string,
+	preset?: 'next',
+): Promise<ConfigOption> {
 	const packageRoot = await getPackageRoot();
 	const configFileName = defaultConfigFileNames[configType]!;
 	return {
@@ -134,7 +137,7 @@ async function getDefaultConfig(configType: string): Promise<ConfigOption> {
 			'commands',
 			'add',
 			'snippets',
-			configFileName,
+			preset ? path.join(preset, `${configType}.mjs`) : configFileName,
 		),
 		configFileName,
 		isDefault: true,
@@ -180,6 +183,14 @@ export async function askForConfigOption(
 
 	if (options.configName) {
 		const userConfigs = await getUserConfigs();
+		if (
+			options.configName === 'next' &&
+			(configType === 'eslint' || configType === 'prettier') &&
+			!userConfigs.configs[configType]?.next
+		) {
+			return getDefaultConfig(configType, 'next');
+		}
+
 		const configFilePath = getUserConfigFilePath(
 			userConfigs,
 			configType,
