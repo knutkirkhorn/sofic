@@ -39,6 +39,8 @@ $ sofic --help
     $ sofic add --list
     $ sofic init bun
     $ sofic init bun --default
+    $ sofic init next
+    $ sofic add prettier next
     $ sofic check C:\Users\knut\dev\sofic
     $ sofic check C:\Users\knut\dev
     $ sofic check --fix
@@ -56,3 +58,13 @@ When checking a directory that contains multiple projects, add a `.soficignore` 
 old-website
 forks/
 ```
+
+## Next.js
+
+Run `sofic init next` to start a project from [next-template](https://github.com/knutkirkhorn/next-template). Create Next App prompts for the project name and sets up the template using its documented command.
+
+```sh
+bunx create-next-app@latest -e https://github.com/knutkirkhorn/next-template/tree/main
+```
+
+For an existing Next.js project, `sofic add eslint next` adds Core Web Vitals and TypeScript rules. `sofic add prettier next` adds the template's import order and Tailwind class sorting. A saved config named `next` takes precedence for that tool.

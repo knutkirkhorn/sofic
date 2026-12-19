@@ -113,10 +113,16 @@ export async function init(
 	if (flags.list || !tool) {
 		console.log('Available tools:');
 		console.log('  - bun');
+		console.log('  - next');
 		return;
 	}
 
 	switch (tool) {
+		case 'next': {
+			const {initNextProject} = await import('./init/next.js');
+			await initNextProject();
+			break;
+		}
 		case 'bun': {
 			const {initBunProject} = await import('./init/bun.js');
 			await initBunProject({useDefaults: flags.default});
