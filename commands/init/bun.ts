@@ -29,14 +29,14 @@ async function installDevelopmentPackages(packages: string[]): Promise<void> {
 }
 
 export async function configureBunPackage(
-	useDefaultTypescript: boolean,
+	shouldSetTypescript: boolean,
 ): Promise<void> {
 	const content = await fs.readFile('package.json', 'utf8');
 	const packageJson = JSON.parse(content) as {
 		packageManager?: string;
 		peerDependencies?: Record<string, string>;
 	};
-	if (useDefaultTypescript && packageJson.peerDependencies?.typescript) {
+	if (shouldSetTypescript && packageJson.peerDependencies?.typescript) {
 		// Bun 1.5 generates a TypeScript 7 peer, which typescript-eslint cannot load.
 		packageJson.peerDependencies.typescript = '^5.9.3';
 	} else if (packageJson.packageManager) {
