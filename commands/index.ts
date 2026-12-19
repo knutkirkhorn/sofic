@@ -65,7 +65,7 @@ export async function add(
 	tool: string | undefined,
 	flags: {list?: boolean; default?: boolean; configName?: string},
 ): Promise<void> {
-	if (flags.list || !tool) {
+	if (!tool || flags.list) {
 		console.log('Available tools:');
 		console.log('  - eslint');
 		console.log('  - prettier');
@@ -110,7 +110,7 @@ export async function init(
 	tool: string | undefined,
 	flags: {list?: boolean; default?: boolean},
 ) {
-	if (flags.list || !tool) {
+	if (!tool || flags.list) {
 		console.log('Available tools:');
 		console.log('  - bun');
 		return;

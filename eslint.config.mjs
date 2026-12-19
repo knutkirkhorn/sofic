@@ -30,6 +30,12 @@ export default defineConfig([
 			'@typescript-eslint': tseslint,
 		},
 		rules: {
+			// Keep the existing names of exported helpers that return a boolean.
+			'unicorn/consistent-boolean-name': [
+				'error',
+				{ignore: ['^fileExists$', '^add(Lint|FormatCheck)Script$']},
+			],
+
 			// Disable rules
 			'no-console': 'off',
 			'no-plusplus': 'off',
