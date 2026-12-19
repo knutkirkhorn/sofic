@@ -40,11 +40,9 @@ export async function readImportsFromConfig(
 		.map(plugin => {
 			// some/thing -> some
 			// @ianvs/prettier-plugin-sort-imports -> @ianvs/prettier-plugin-sort-imports
-			if (!plugin.startsWith('@') && plugin.includes('/')) {
-				return plugin.split('/')[0];
-			}
-
-			return plugin;
+			return !plugin.startsWith('@') && plugin.includes('/')
+				? plugin.split('/', 1)[0]
+				: plugin;
 		})
 		// Filter out any undefined values that may exist
 		.filter(
@@ -120,12 +118,10 @@ export async function applyPrettierConfig(
 	});
 	await task('Adding format:check to scripts', async ({setTitle}) => {
 		const added = await addFormatCheckScript(agent);
-		if (added) {
-			setTitle('Added format:check to scripts');
-		} else {
-			setTitle(
-				'`format:check` already exists in `scripts` or no package.json was found',
-			);
-		}
+		setTitle(
+			added
+				? 'Added format:check to scripts'
+				: '`format:check` already exists in `scripts` or no package.json was found',
+		);
 	});
 }

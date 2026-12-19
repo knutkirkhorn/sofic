@@ -2,7 +2,7 @@
 import chalk from 'chalk';
 import meow from 'meow';
 import {add, init} from './commands/index.js';
-import {checkRepoFiles} from './index.js';
+import {checkRepoFiles as checkRepositoryFiles} from './index.js';
 
 const cli = meow(
 	String.raw`
@@ -50,7 +50,7 @@ const command = cli.input[0];
 const checkOptions = {fix: cli.flags.fix, useDefault: cli.flags.default};
 
 async function runCheck(directoryPath?: string): Promise<void> {
-	const errorCount = await checkRepoFiles(directoryPath, checkOptions);
+	const errorCount = await checkRepositoryFiles(directoryPath, checkOptions);
 	if (errorCount > 0) process.exitCode = 1;
 }
 

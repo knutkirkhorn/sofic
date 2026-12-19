@@ -7,17 +7,11 @@ import {v4 as uuidv4} from 'uuid';
 import {z} from 'zod/v4';
 import {fileExists, getPackageRoot} from '../../utility.js';
 
+const configSchema = z.object({relative_path: z.string()});
+const toolConfigsSchema = z.record(z.string(), configSchema);
 const userConfigSchema = z.object({
 	version: z.string(),
-	configs: z.record(
-		z.string(),
-		z.record(
-			z.string(),
-			z.object({
-				relative_path: z.string(),
-			}),
-		),
-	),
+	configs: z.record(z.string(), toolConfigsSchema),
 });
 
 type UserConfigs = z.infer<typeof userConfigSchema>;
@@ -236,7 +230,7 @@ export async function askForConfigOption(
 		],
 	});
 
-	let configFilePath = '';
+	let configFilePath: string;
 
 	switch (configAnswer) {
 		case 'new': {
@@ -259,8 +253,7 @@ export async function askForConfigOption(
 			const configPath = await input({
 				message: 'Config path',
 				validate: value => {
-					if (!value) return 'Config path is required';
-					return true;
+					return value ? true : 'Config path is required';
 				},
 			});
 

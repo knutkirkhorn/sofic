@@ -12,24 +12,6 @@ interface PackageJson {
 	scripts?: Record<string, string>;
 }
 
-async function checkEslintPlugin(
-	packageJson: PackageJson,
-	hasDevelopmentDependencies: boolean,
-	pluginName: string,
-): Promise<string | undefined> {
-	const hasInstalledEslintPlugin = hasDevelopmentDependencies
-		? Object.keys(packageJson.devDependencies ?? {}).includes(
-				`eslint-plugin-${pluginName}`,
-			)
-		: false;
-
-	if (!hasInstalledEslintPlugin) {
-		return `package.json: missing \`eslint-plugin-${pluginName}\` in \`devDependencies\``;
-	}
-
-	return undefined;
-}
-
 export async function checkEslintConfig(
 	directoryPath: string,
 ): Promise<string[]> {
@@ -37,38 +19,14 @@ export async function checkEslintConfig(
 		await fs.readFile(path.join(directoryPath, 'package.json'), 'utf8'),
 	);
 
-	const eslintErrors: string[] = [];
-	const hasDevelopmentDependencies = packageJson.devDependencies !== undefined;
-
-	const isUsingEslint = hasDevelopmentDependencies
-		? Object.keys(packageJson.devDependencies ?? {}).includes('eslint')
-		: false;
-
-	if (!isUsingEslint) {
+	const dependencies = Object.keys(packageJson.devDependencies ?? {});
+	if (!dependencies.includes('eslint')) {
 		return ['package.json: missing `eslint` in `devDependencies`'];
 	}
 
-	const isUsingAva = hasDevelopmentDependencies
-		? Object.keys(packageJson.devDependencies ?? {}).includes('ava')
-		: false;
-
-	if (isUsingAva) {
-		const avaEslintError = await checkEslintPlugin(
-			packageJson,
-			hasDevelopmentDependencies,
-			'ava',
-		);
-		if (avaEslintError) eslintErrors.push(avaEslintError);
-	}
-
-	const unicornEslintError = await checkEslintPlugin(
-		packageJson,
-		hasDevelopmentDependencies,
-		'unicorn',
-	);
-	if (unicornEslintError) eslintErrors.push(unicornEslintError);
-
-	return eslintErrors;
+	const plugins = ['eslint-plugin-unicorn'];
+	if (dependencies.includes('ava')) plugins.unshift('eslint-plugin-ava');
+	return checkDevelopmentDependencies(packageJson, plugins);
 }
 
 export async function checkNpmPackage(

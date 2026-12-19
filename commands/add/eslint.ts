@@ -44,15 +44,11 @@ export async function readImportsFromConfig(
 		.map(import_ => {
 			// eslint/config -> eslint
 			// @eslint/js -> @eslint/js
-			if (
-				import_.moduleSpecifier.value &&
+			return import_.moduleSpecifier.value &&
 				!import_.moduleSpecifier.value.startsWith('@') &&
 				import_.moduleSpecifier.value.includes('/')
-			) {
-				return import_.moduleSpecifier.value.split('/')[0];
-			}
-
-			return import_.moduleSpecifier.value;
+				? import_.moduleSpecifier.value.split('/', 1)[0]
+				: import_.moduleSpecifier.value;
 		});
 
 	// Convert to Set and back to array to remove duplicates
@@ -117,12 +113,10 @@ export async function addEslint(
 	]);
 	await task('Adding lint to scripts', async ({setTitle}) => {
 		const added = await addLintScript();
-		if (added) {
-			setTitle('Added lint to scripts');
-		} else {
-			setTitle(
-				'`lint` already exists in `scripts` or no package.json was found',
-			);
-		}
+		setTitle(
+			added
+				? 'Added lint to scripts'
+				: '`lint` already exists in `scripts` or no package.json was found',
+		);
 	});
 }
