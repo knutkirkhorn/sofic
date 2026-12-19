@@ -59,6 +59,8 @@ $ sofic --help
     $ sofic check C:\Users\knut\dev --fix --default
 ```
 
+When you run `sofic init bun` in a subdirectory of a Git repository, Sofic sets up the project and skips staging and committing files. Outside a repository, Sofic initializes Git and creates the first commit.
+
 `sofic init bun` records the installed Bun version in `packageManager` unless one is already set. The default ESLint config applies the recommended TypeScript rules to `.ts`, `.tsx`, `.mts` and `.cts` files.
 
 `sofic init bun -d` and `sofic add prettier -d` in a Bun project generate `prettier.config.ts` and set `format:check` to `bun fmt --check`. Bun handles import sorting without installing Prettier or its plugin. Other package managers use `prettier.config.mjs` and the Prettier CLI.

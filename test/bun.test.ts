@@ -1,7 +1,32 @@
 import fs from 'node:fs/promises';
 import {expect, test} from 'bun:test';
-import {configureBunPackage} from '../commands/init/bun.js';
+import {execa} from 'execa';
+import {
+	configureBunPackage,
+	createInitialCommit,
+} from '../commands/init/bun.js';
 import {withMockedFilesystem} from './helpers.js';
+
+for (const directory of ['bin', 'project']) {
+	test(`skips the initial commit in a parent repository's ${directory} directory`, async () => {
+		await withMockedFilesystem(
+			{
+				'.gitignore': '/bin/\n',
+				'unrelated.txt': 'staged',
+				[`${directory}/index.ts`]: '',
+			},
+			async () => {
+				await execa('git', ['init', '--quiet']);
+				await execa('git', ['add', 'unrelated.txt']);
+				process.chdir(directory);
+				await createInitialCommit();
+				expect(await fs.readdir('.')).toEqual(['index.ts']);
+				const staged = await execa('git', ['diff', '--cached', '--name-only']);
+				expect(staged.stdout).toBe('unrelated.txt');
+			},
+		);
+	});
+}
 
 test('pins the installed Bun version and preserves other fields', async () => {
 	await withMockedFilesystem(
