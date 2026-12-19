@@ -10,11 +10,22 @@ Sofic: **So**urce **fi**le **c**hecker.
 npm install --global sofic
 ```
 
+Alternatively, download the standalone executable for your platform from
+[GitHub Releases](https://github.com/knutkirkhorn/sofic/releases). Rename it to
+`sofic` (`sofic.exe` on Windows) and put it on your PATH. On Linux and macOS,
+run `chmod +x sofic` first. Checking repositories requires neither Node.js nor
+Bun. Commands that install dependencies still need your package manager.
+
 ## Development
 
 ```sh
 bun cli.ts check
 ```
+
+Run `bun install` and `bun run build:aot` with Bun 1.5.0 to build
+`bin/sofic` for the current platform using Bun's experimental AOT compiler.
+The executable embeds the default snippets and allows loading code from disk
+for custom Prettier configs. Only use configs you trust.
 
 ## Usage
 
