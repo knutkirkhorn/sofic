@@ -2,11 +2,13 @@ import fs from 'node:fs/promises';
 import {execa} from 'execa';
 import {detect, resolveCommand, type Agent} from 'package-manager-detector';
 import task from 'tasuku';
+import {fileExists} from '../../utility.js';
 import {
 	askForConfigOption,
 	type ConfigOption,
 	type ConfigOptionOptions,
 } from './common.js';
+import defaultConfig from './snippets/prettier.config.js';
 
 async function installPrettierPackages(
 	agent: Agent,
@@ -94,18 +96,37 @@ export async function addPrettier(
 	await applyPrettierConfig(config, packageManager?.agent ?? 'npm');
 }
 
+export async function defaultPrettierFileName(
+	agent: Agent,
+	hasTypeScriptSupport = Boolean(process.features.typescript),
+): Promise<string> {
+	if (agent === 'bun') return 'prettier.config.ts';
+	if (!hasTypeScriptSupport) return 'prettier.config.mjs';
+
+	// Node treats .ts as CommonJS in explicit CommonJS packages
+	if (await fileExists('package.json')) {
+		const {type} = JSON.parse(await fs.readFile('package.json', 'utf8'));
+		if (type === 'commonjs') return 'prettier.config.mjs';
+	}
+	return 'prettier.config.ts';
+}
+
 export async function applyPrettierConfig(
-	{configFilePath, configFileName, isDefault}: ConfigOption,
+	{configFilePath, configFileName, isDefault, preset}: ConfigOption,
 	agent: Agent,
 ): Promise<void> {
 	if (!configFilePath || !configFileName) return;
 
-	const outputName =
-		agent === 'bun' && isDefault ? 'prettier.config.ts' : configFileName;
+	const outputName = isDefault
+		? await defaultPrettierFileName(agent)
+		: configFileName;
 
 	if (agent !== 'bun') {
 		await task('Installing Prettier packages', async ({setTitle}) => {
-			const packagesToInstall = await readImportsFromConfig(configFilePath);
+			const packagesToInstall =
+				isDefault && !preset
+					? defaultConfig.plugins
+					: await readImportsFromConfig(configFilePath);
 			await installPrettierPackages(agent, ['prettier', ...packagesToInstall]);
 			setTitle('Installed Prettier packages');
 		});

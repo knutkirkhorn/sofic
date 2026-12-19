@@ -95,7 +95,10 @@ test('askForConfigOption uses built-in Next.js presets for ESLint and Prettier',
 
 	for (const tool of ['eslint', 'prettier']) {
 		const config = await askForConfigOption(tool, {configName: 'next'});
-		expect(config.configFileName).toBe(`${tool}.config.mjs`);
+		expect(config.preset).toBe('next');
+		expect(config.configFileName).toBe(
+			tool === 'eslint' ? 'eslint.config.mjs' : 'prettier.config.ts',
+		);
 		expect(config.configFilePath).toContain(path.join('snippets', 'next'));
 		const content = await fs.readFile(config.configFilePath!, 'utf8');
 		expect(content).toContain(

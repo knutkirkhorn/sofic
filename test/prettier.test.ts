@@ -6,9 +6,31 @@ import {checkPrettierConfig} from '../checkers/javascript.js';
 import {
 	addFormatCheckScript,
 	applyPrettierConfig,
+	defaultPrettierFileName,
 	readImportsFromConfig,
 } from '../commands/add/prettier.js';
 import {withMockedFilesystem} from './helpers.js';
+
+test('default Prettier configs use TypeScript when Node can load the ESM snippet', async () => {
+	await withMockedFilesystem(
+		{'package.json': '{"type":"module"}'},
+		async () => {
+			expect(await defaultPrettierFileName('npm', true)).toBe(
+				'prettier.config.ts',
+			);
+			expect(await defaultPrettierFileName('npm', false)).toBe(
+				'prettier.config.mjs',
+			);
+			await fs.writeFile('package.json', '{"type":"commonjs"}');
+			expect(await defaultPrettierFileName('npm', true)).toBe(
+				'prettier.config.mjs',
+			);
+			expect(await defaultPrettierFileName('bun', false)).toBe(
+				'prettier.config.ts',
+			);
+		},
+	);
+});
 
 test('Bun projects use the default TypeScript config without installing Prettier or plugins', async () => {
 	const cli = path.join(import.meta.dir, '..', 'dist', 'cli.js');
