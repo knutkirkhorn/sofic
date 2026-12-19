@@ -28,6 +28,31 @@ async function installDevelopmentPackages(packages: string[]): Promise<void> {
 	await execa(resolvedCommand.command, resolvedCommand.args);
 }
 
+export async function configureBunPackage(
+	useDefaultTypescript: boolean,
+): Promise<void> {
+	const content = await fs.readFile('package.json', 'utf8');
+	const packageJson = JSON.parse(content) as {
+		packageManager?: string;
+		peerDependencies?: Record<string, string>;
+	};
+	if (useDefaultTypescript && packageJson.peerDependencies?.typescript) {
+		// Bun 1.5 generates a TypeScript 7 peer, which typescript-eslint cannot load.
+		packageJson.peerDependencies.typescript = '^5.9.3';
+	} else if (packageJson.packageManager) {
+		return;
+	}
+
+	if (!packageJson.packageManager) {
+		const {stdout: version} = await execa('bun', ['--version']);
+		packageJson.packageManager = `bun@${version}`;
+	}
+	await fs.writeFile(
+		'package.json',
+		JSON.stringify(packageJson, undefined, '\t') + '\n',
+	);
+}
+
 export async function initBunProject(options: {useDefaults?: boolean} = {}) {
 	const existingFiles = new Set(await fs.readdir('.'));
 	await execa('bun', ['init', '-y']);
@@ -47,6 +72,10 @@ export async function initBunProject(options: {useDefaults?: boolean} = {}) {
 	const gitattributesConfig = await askForConfigOption(
 		'gitattributes',
 		configOptions,
+	);
+
+	await configureBunPackage(
+		!existingFiles.has('package.json') && Boolean(eslintConfig.isDefault),
 	);
 
 	// Phase 2: Run all tasks (no more interactive prompts from here)
