@@ -1,23 +1,18 @@
 import fs from 'node:fs/promises';
 import {execa} from 'execa';
-import {detect, resolveCommand} from 'package-manager-detector';
+import {detect, resolveCommand, type Agent} from 'package-manager-detector';
 import task from 'tasuku';
-import {askForConfigOption, type ConfigOptionOptions} from './common.js';
+import {
+	askForConfigOption,
+	type ConfigOption,
+	type ConfigOptionOptions,
+} from './common.js';
 
-async function installPrettierPackages(packages: string[]): Promise<void> {
-	// Get what package manager is used for given project
-	const packageManager = await detect({
-		cwd: process.cwd(),
-	});
-
-	// Get the command to install packages
-	const resolvedCommand = resolveCommand(
-		// Use 'npm' as default package manager if no package manager is detected
-		packageManager?.agent || 'npm',
-		'add',
-		// Use `-D` to add packages as dev dependencies
-		['-D', ...packages],
-	);
+async function installPrettierPackages(
+	agent: Agent,
+	packages: string[],
+): Promise<void> {
+	const resolvedCommand = resolveCommand(agent, 'add', ['-D', ...packages]);
 
 	if (!resolvedCommand) {
 		throw new Error('Failed to resolve command to install Prettier packages');
@@ -61,7 +56,9 @@ export async function readImportsFromConfig(
 	return [...new Set(packageImports)];
 }
 
-export async function addFormatCheckScript(): Promise<boolean> {
+export async function addFormatCheckScript(
+	agent: Agent = 'npm',
+): Promise<boolean> {
 	const packageJsonPath = 'package.json';
 
 	let packageJson: {scripts?: Record<string, string>; [key: string]: unknown};
@@ -81,7 +78,7 @@ export async function addFormatCheckScript(): Promise<boolean> {
 	// Add the format:check script
 	packageJson.scripts = {
 		...packageJson.scripts,
-		'format:check': 'prettier . --check',
+		'format:check': agent === 'bun' ? 'bun fmt --check' : 'prettier . --check',
 	};
 
 	await fs.writeFile(
@@ -94,30 +91,35 @@ export async function addFormatCheckScript(): Promise<boolean> {
 export async function addPrettier(
 	options: ConfigOptionOptions = {},
 ): Promise<void> {
-	const {configFilePath, configFileName} = await askForConfigOption(
-		'prettier',
-		options,
-	);
+	const config = await askForConfigOption('prettier', options);
+	const packageManager = await detect({cwd: process.cwd()});
+	await applyPrettierConfig(config, packageManager?.agent ?? 'npm');
+}
 
+export async function applyPrettierConfig(
+	{configFilePath, configFileName, isDefault}: ConfigOption,
+	agent: Agent,
+): Promise<void> {
 	if (!configFilePath || !configFileName) return;
 
-	await Promise.all([
-		task('Installing Prettier packages', async ({setTitle}) => {
+	const outputName =
+		agent === 'bun' && isDefault ? 'prettier.config.ts' : configFileName;
+
+	if (agent !== 'bun') {
+		await task('Installing Prettier packages', async ({setTitle}) => {
 			const packagesToInstall = await readImportsFromConfig(configFilePath);
-			await installPrettierPackages(['prettier', ...packagesToInstall]);
+			await installPrettierPackages(agent, ['prettier', ...packagesToInstall]);
 			setTitle('Installed Prettier packages');
-		}),
-		task('Adding Prettier config', async ({setTitle, setOutput}) => {
-			// Read config
-			const prettierConfigFile = await fs.readFile(configFilePath, 'utf8');
-			// Create new Prettier config file
-			await fs.writeFile(configFileName, prettierConfigFile);
-			setTitle('Added Prettier config');
-			setOutput(configFileName);
-		}),
-	]);
+		});
+	}
+
+	await task('Adding Prettier config', async ({setTitle, setOutput}) => {
+		await fs.copyFile(configFilePath, outputName);
+		setTitle('Added Prettier config');
+		setOutput(outputName);
+	});
 	await task('Adding format:check to scripts', async ({setTitle}) => {
-		const added = await addFormatCheckScript();
+		const added = await addFormatCheckScript(agent);
 		if (added) {
 			setTitle('Added format:check to scripts');
 		} else {

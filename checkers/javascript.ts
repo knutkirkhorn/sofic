@@ -9,6 +9,7 @@ export async function hasPackageJson(directoryPath: string): Promise<boolean> {
 interface PackageJson {
 	devDependencies?: Record<string, string>;
 	private?: boolean;
+	scripts?: Record<string, string>;
 }
 
 async function checkEslintPlugin(
@@ -155,7 +156,12 @@ export async function checkPrettierConfig(
 		await fs.readFile(path.join(directoryPath, 'package.json'), 'utf8'),
 	);
 
-	const prettierErrors: string[] = [];
+	if (/^bun\s+fmt(?:\s|$)/.test(packageJson.scripts?.['format:check'] ?? '')) {
+		return checkDevelopmentDependencies(packageJson, [
+			'eslint-config-prettier',
+		]);
+	}
+
 	const hasInstalledTailwind = Object.keys(
 		packageJson.devDependencies ?? {},
 	).includes('tailwindcss');
@@ -167,13 +173,10 @@ export async function checkPrettierConfig(
 	if (hasInstalledTailwind) {
 		developmentDependenciesToCheck.push('prettier-plugin-tailwindcss');
 	}
-	const developmentDependencyErrors = checkDevelopmentDependencies(
+	return checkDevelopmentDependencies(
 		packageJson,
 		developmentDependenciesToCheck,
 	);
-	prettierErrors.push(...developmentDependencyErrors);
-
-	return prettierErrors;
 }
 
 export async function checkJavascriptErrors(
