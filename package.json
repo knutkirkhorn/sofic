@@ -43,6 +43,7 @@
 		"git-remote-origin-url": "^4.0.0",
 		"log-symbols": "^7.0.1",
 		"meow": "^14.0.0",
+		"node-releases": "^2.0.69",
 		"package-manager-detector": "^1.6.0",
 		"parse-imports": "^2.2.1",
 		"tasuku": "^2.1.1",

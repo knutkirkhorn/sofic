@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileExists} from '../utility.js';
+import {checkDockerfile} from './dockerfile.js';
 
 export async function hasPackageJson(directoryPath: string): Promise<boolean> {
 	return fileExists(path.join(directoryPath, 'package.json'));
@@ -149,7 +150,8 @@ export async function checkJavascriptErrors(
 	errors.push(...eslintErrors);
 
 	const prettierErrors = await checkPrettierConfig(directoryPath);
-	errors.push(...prettierErrors);
+	const dockerfileErrors = await checkDockerfile(directoryPath);
+	errors.push(...prettierErrors, ...dockerfileErrors);
 
 	return errors;
 }

@@ -37,6 +37,7 @@ $ sofic --help
     $ sofic add eslint next
     $ sofic add eslint --default
     $ sofic add github-actions
+    $ sofic add dockerfile
     $ sofic add --list
     $ sofic init bun
     $ sofic init bun --default
@@ -53,6 +54,21 @@ When you run `sofic init bun` in a subdirectory of a Git repository, Sofic sets 
 `sofic init bun` records the installed Bun version in `packageManager` unless one is already set. The default ESLint config applies the recommended TypeScript rules to `.ts`, `.tsx`, `.mts` and `.cts` files.
 
 `sofic init bun -d` and `sofic add prettier -d` in a Bun project generate `prettier.config.ts` and set `format:check` to `bun fmt --check`. Bun handles import sorting without installing Prettier or its plugin. Other package managers use the Prettier CLI with `prettier.config.ts`. For explicit CommonJS projects or Node.js runtimes without native TypeScript support, Sofic writes `prettier.config.mjs` instead.
+
+## Docker
+
+Run `sofic add dockerfile` in a Bun project with `package.json` and `bun.lock`. It creates a `Dockerfile` and adds a `.dockerignore` if missing. It refuses to overwrite an existing `Dockerfile`.
+
+The build compiles `index.ts` with Bun 1.5 on Alpine. The final Alpine image runs the executable as UID 1000. Add separate copy steps for any runtime files your app reads from disk.
+
+```sh
+docker build -t my-app .
+docker run --rm my-app
+```
+
+For a different entry point, use `docker build --build-arg ENTRYPOINT=src/server/index.ts -t my-app .`.
+
+In projects with a `package.json`, `sofic check` flags official Node.js images outside supported LTS release lines in the root `Dockerfile`. It skips variable image tags and other images.
 
 ## GitHub Actions
 
