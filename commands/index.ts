@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileExists, getPackageRoot} from '../utility.js';
 import type {ConfigOptionOptions} from './add/common.js';
+import {addDockerfile} from './add/dockerfile.js';
 import {addEditorConfig} from './add/editorconfig.js';
 import {addEslint} from './add/eslint.js';
 import {addGitattributes} from './add/gitattributes.js';
@@ -73,6 +74,12 @@ export async function add(
 		console.log('  - editorconfig');
 		console.log('  - gitattributes');
 		console.log('  - github-actions');
+		console.log('  - dockerfile');
+		return;
+	}
+
+	if (tool === 'dockerfile') {
+		await addDockerfile();
 		return;
 	}
 
