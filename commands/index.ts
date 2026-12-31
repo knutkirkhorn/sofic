@@ -120,6 +120,7 @@ export async function init(
 	if (!tool || flags.list) {
 		console.log('Available tools:');
 		console.log('  - bun');
+		console.log('  - expo');
 		console.log('  - next');
 		return;
 	}
@@ -128,6 +129,11 @@ export async function init(
 		case 'next': {
 			const {initNextProject} = await import('./init/next.js');
 			await initNextProject();
+			break;
+		}
+		case 'expo': {
+			const {initExpoProject} = await import('./init/expo.js');
+			await initExpoProject({useDefaults: flags.default});
 			break;
 		}
 		case 'bun': {

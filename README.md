@@ -40,6 +40,7 @@ $ sofic --help
     $ sofic add --list
     $ sofic init bun
     $ sofic init bun --default
+    $ sofic init expo
     $ sofic init next
     $ sofic add prettier next
     $ sofic check C:\Users\knut\dev\sofic
@@ -69,6 +70,10 @@ When checking a directory that contains multiple projects, add a `.soficignore` 
 old-website
 forks/
 ```
+
+## Expo
+
+Run `sofic init expo` to start an Expo project with [Create Expo App](https://docs.expo.dev/more/create-expo/) using `bun create expo`. Pass `--default` or `-d` to accept the defaults with `--yes`.
 
 ## Next.js
 
