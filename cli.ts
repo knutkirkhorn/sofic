@@ -25,6 +25,7 @@ const cli = meow(
 	  $ sofic add --list
 	  $ sofic init bun
 	  $ sofic init bun --default
+	  $ sofic init expo
 	  $ sofic init next
 	  $ sofic add prettier next
 	  $ sofic check C:\Users\knut\dev\sofic
